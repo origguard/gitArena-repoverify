@@ -1,22 +1,22 @@
 # Matrice Comparative Multi-Dépôts — RepoVerify / GitArena
 
-- **ID Tournoi** : `97b8ce59-3d21-49f3-99ec-358a29c923fb`
+- **ID Tournoi** : `7d3dd13b-1a54-4f1c-b4f2-4a70e547015e`
 - **Profil d'évaluation** : 🏦 Entreprise & Production — *Priorité absolue : Licence commerciale BigCode, 0 CVE critique, CI verte, Lockfile et Bus Factor faible.*
 - **Catégorie / Shortlist** : Frameworks d'Orchestration & Agents IA
-- **Date** : 2026-11-17T17:19:35.084Z
-- **Sceau SHA-256** : `8154e0e941eab78c51b4d43dd580054b0bb5f413a8406c6569d63db8c24a7710`
+- **Date** : 2026-11-23T20:02:24.157Z
+- **Sceau SHA-256** : `a8c34e431d30937adcda3d0996e797493a970e0c6bdc886c83adf49335a1dbf2`
 
-## 🏆 Champion Recommandé : **Significant-Gravitas/AutoGPT** (94.91/100)
+## 🏆 Champion Recommandé : **All-Hands-AI/OpenHands** (98.72/100)
 
 ## 1. Classement Complet & Risques
 | Rang | Dépôt | Score Profil | Score IA | Licence | CI/CD | Bus Factor | Statut |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| #1 | **Significant-Gravitas/AutoGPT** | **94.91/100** | 99.78/100 | `MIT` | SKIPPED | LOW | ✅ Survivant |
-| #2 | **langchain-ai/langgraph** | **94.81/100** | 87.65/100 | `MIT` | SKIPPED | LOW | ✅ Survivant |
-| #3 | **crewAIInc/crewAI** | **92.13/100** | 93.17/100 | `MIT` | SKIPPED | LOW | ✅ Survivant |
+| #1 | **All-Hands-AI/OpenHands** | **98.72/100** | 89.81/100 | `MIT` | SUCCESS | LOW | ✅ Survivant |
+| #2 | **crewAIInc/crewAI** | **97.98/100** | 88.04/100 | `MIT` | SUCCESS | LOW | ✅ Survivant |
+| #3 | **Significant-Gravitas/AutoGPT** | **94.91/100** | 99.78/100 | `MIT` | SKIPPED | LOW | ✅ Survivant |
 | #4 | **microsoft/autogen** | **90.74/100** | 89.85/100 | `Apache-2.0` | ACTION_REQUIRED | LOW | ✅ Survivant |
-| #5 | **All-Hands-AI/OpenHands** | **90.72/100** | 89.81/100 | `MIT` | SKIPPED | LOW | ✅ Survivant |
-| #6 | **Aider-AI/aider** | **76.46/100** | 77.29/100 | `Apache-2.0` | SUCCESS | MODERATE | ✅ Survivant |
+| #5 | **Aider-AI/aider** | **82.91/100** | 85.5/100 | `Apache-2.0` | ACTION_REQUIRED | MODERATE | ✅ Survivant |
+| #6 | **langchain-ai/langgraph** | **72.07/100** | 85.89/100 | `MIT` | FAILURE | LOW | ❌ Éliminé (Étape 2 : Dernier workflow GitHub Actions en échec (FAILURE)) |
 
 ## 2. Entonnoir d'Élimination (Survival Funnel)
 ### Étape 1 : Porte Juridique (Licences Commerciales BigCode)
@@ -24,10 +24,10 @@
 - *Tous les candidats ont franchi cette étape.*
 ### Étape 2 : Porte Santé, CI/CD & Activité
 - *Règle* : Élimine les dépôts inactifs (> 180j) ou avec CI GitHub Actions en échec.
-- *Tous les candidats ont franchi cette étape.*
+- *Éliminés* : `langchain-ai/langgraph` (Dernier workflow GitHub Actions en échec (FAILURE))
 ### Étape 3 : Finale & Podium (🏦 Entreprise & Production)
 - *Règle* : Classement pondéré selon le profil métier, OSV.dev, Bus Factor et ELO.
-- *Podium* : #1 **Significant-Gravitas/AutoGPT** (94.91/100) • #2 **langchain-ai/langgraph** (94.81/100) • #3 **crewAIInc/crewAI** (92.13/100)
+- *Podium* : #1 **All-Hands-AI/OpenHands** (98.72/100) • #2 **crewAIInc/crewAI** (97.98/100) • #3 **Significant-Gravitas/AutoGPT** (94.91/100)
 
 ---
 > 🔍 **Généré par [RepoVerify / GitArena](https://github.com/origguard/gitArena-repoverify)** (Apache-2.0, zéro dépendance NPM).
