@@ -69,6 +69,10 @@ const applyCommunitySignal = await tryImport(
   ['../src/engines/tier-exporter.mjs'], m => m.applyCommunitySignal);
 const validateDisputeSubmission = await tryImport(
   ['../src/engines/tier-exporter.mjs'], m => m.validateDisputeSubmission);
+const verifyUsageReceipt = await tryImport(
+  ['../src/engines/tier-exporter.mjs'], m => m.verifyUsageReceipt);
+const buildUsageReceipt = await tryImport(
+  ['../src/engines/tier-exporter.mjs'], m => m.buildUsageReceipt);
 
 const db = initDatabase();
 
@@ -494,6 +498,20 @@ const CONTROLS = [
         fn({ repo: 'org/repo', claimType: 'missing_lockfile_path', proof: { lockfilePath: 'backend/uv.lock' } }).accepted === true;
       const mutant = () => ({ accepted: true });
       return verdict(probe(validateDisputeSubmission), probe(mutant));
+    } },
+  { id: 'C-34', inv: 'I11 · proof-of-use', defect: 'avis communautaire certifié sans empreinte SHA-256 d\'exécution réelle',
+    run: () => {
+      if (!verifyUsageReceipt || !buildUsageReceipt) return 'NON_INSTRUMENTÉ';
+      const lockContent = 'version = 1\n\n[[package]]\nname = "requests"\nversion = "2.31.0"\nsource = { registry = "https://pypi.org/simple" }\n';
+      const validReceipt = buildUsageReceipt('uv.lock', lockContent, { repo: 'org/repo' });
+      const tamperedReceipt = { ...validReceipt, expected: 999 };
+      const unexecutedComment = { repo: 'org/repo', lockfileSha256: '', receiptSha256: '' };
+      const probe = fn =>
+        fn(validReceipt).authentic === true &&
+        fn(tamperedReceipt).authentic === false &&
+        fn(unexecutedComment).authentic === false;
+      const mutant = () => ({ authentic: true });
+      return verdict(probe(verifyUsageReceipt), probe(mutant));
     } },
 ];
 
