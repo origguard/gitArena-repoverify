@@ -17,6 +17,7 @@
     "audit-corpus": "node src/engines/corpus-audit.mjs",
     "index": "node scripts/scan-corpus.mjs",
     "census": "node scripts/scan-corpus.mjs --census",
+    "export-tiers": "node scripts/export-tiers.mjs",
     "video": "node src/studio/video-studio.mjs",
     "tournament-video": "node src/studio/video-studio.mjs --tournament",
     "gif": "node src/studio/gif-encoder.mjs",

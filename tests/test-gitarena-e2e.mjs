@@ -30,6 +30,8 @@ import { executionVerdict } from '../src/engines/recipes.mjs';
 import { evaluateGolden } from './golden-eval.mjs';
 import { extractDeps, extractDepsWithCoverage, computeCensus, evaluateIdentity } from '../scripts/scan-corpus.mjs';
 import { readLockfile, reconcileDenominator, gateCoverageFull, SUPPORTED } from '../final-correction.mjs';
+import { buildFreemiumRecord, buildPremiumRecord, applyCommunitySignal, validateDisputeSubmission } from '../src/engines/tier-exporter.mjs';
+import { exportTierRepositories } from '../scripts/export-tiers.mjs';
 import { assessCoverage, gateCompleteness, applyCap, visibleAdvisories, assessRepo, decomposeReasons, checkBand } from '../src/engines/completeness.mjs';
 import { cleanGitUrl, expectedUpstream, identityVerdict, buildIdentityScope } from '../src/engines/identity-anchor.mjs';
 import { locateLockfiles, readLocks, blockCause, scopeStatement, ECO_LOCKS } from '../src/engines/probe-depth.mjs';
@@ -48,7 +50,7 @@ async function runE2eHarness() {
   console.log('======================================================\n');
 
   let passedTests = 0;
-  const totalTests = 31;
+  const totalTests = 32;
 
   // TEST-01 : Schéma & Persistance SQLite WAL
   console.log('[TEST-01] Vérification du Schéma & Mode WAL SQLite...');
@@ -555,6 +557,7 @@ async function runE2eHarness() {
     'src/engines/completeness.mjs',
     'src/engines/identity-anchor.mjs',
     'src/engines/probe-depth.mjs',
+    'src/engines/tier-exporter.mjs',
     'src/engines/ai-scoring-engine.mjs',
     'src/engines/elo-engine.mjs',
     'src/engines/harness-runner.mjs',
@@ -585,6 +588,7 @@ async function runE2eHarness() {
     'src/studio/benchmark-publisher.mjs',
     'src/studio/gif-encoder.mjs',
     'scripts/scan-corpus.mjs',
+    'scripts/export-tiers.mjs',
     'final-correction.mjs',
     'tests/golden-eval.mjs'
   ];
@@ -1023,6 +1027,62 @@ async function runE2eHarness() {
   assert.equal(covPnpm.depsResolved, 1);
   assert.equal(covPnpm.reconciliation.gate, 'RECONCILED');
   console.log('  ✓ TEST-31 Validé : I10 (14 formats, pnpm v9 + pairs, local file:/directory, FORMAT_UNPARSEABLE) conforme.');
+  passedTests++;
+
+  // TEST-32 : I11 — Export Freemium/Premium étanche, Social≠Preuve & Contestation Outillée
+  console.log('[TEST-32] Vérification I11 (Export Freemium/Premium, Social≠Verdict & Contestation)...');
+  const sampleRow = {
+    full_name: 'demo/target',
+    repo_id: 777,
+    coverage_gate: 'PASS',
+    lockfile_used: 'uv.lock',
+    deps_declared: 5,
+    deps_resolved: 2,
+    deps_queried: 2,
+    deps_answered: 2,
+    vulns: [{ id: 'GHSA-1111-2222-3333', package: 'idna', version: '3.18', ecosystem: 'PyPI' }],
+    findings: [],
+    blobs: { 'uv.lock': '[[package]]\nname = "idna"\nversion = "3.18"\nsource = { registry = "https://pypi.org/simple" }\n' },
+    behavior_ref: 'behavioral_facts:777',
+    osv_ref: 'osv:demo/target:777',
+  };
+  const freeCard = buildFreemiumRecord(sampleRow);
+  const premCard = buildPremiumRecord(sampleRow);
+  assert.equal(freeCard.tier, 'FREEMIUM_PUBLIC');
+  assert.equal(freeCard.verdict, 'WARN');
+  assert.equal(freeCard.advisoryDetected, true);
+  assert.equal('vulns' in freeCard, false, 'Freemium ne doit jamais exposer la liste des avis OSV');
+  assert.equal(JSON.stringify(freeCard).includes('GHSA-1111-2222-3333'), false);
+  assert.ok(freeCard.communityLinks.disputeIssueUrl.includes('template=dispute-probe.yml'));
+
+  assert.equal(premCard.tier, 'PREMIUM_DOSSIER');
+  assert.equal(premCard.advisories.total, 1);
+  assert.equal(premCard.advisories.items[0].id, 'GHSA-1111-2222-3333');
+  assert.equal(premCard.denominatorReconciliation[0].gate, 'RECONCILED');
+  assert.equal(premCard.dossierSha256.length, 64);
+
+  assert.equal(applyCommunitySignal('INDETERMINATE', { stars: 100000, upvotes: 50000 }).verdict, 'INDETERMINATE');
+  assert.equal(validateDisputeSubmission({ repo: 'demo/target', claimType: 'missing_lockfile_path', proof: {} }).accepted, false);
+  assert.equal(validateDisputeSubmission({ repo: 'demo/target', claimType: 'missing_lockfile_path', proof: { lockfilePath: 'services/api/uv.lock' } }).accepted, true);
+  assert.equal(validateDisputeSubmission({ repo: 'demo/target', claimType: 'registry_anchor_url', proof: { registryUrl: 'https://pypi.org/pypi/pr-agent' } }).accepted, true);
+
+  const tmpTierDir = mkdtempSync(join(tmpdir(), 'repoverify-tiers-'));
+  try {
+    const dbTiers = initDatabase();
+    const expRes = exportTierRepositories(dbTiers, { outDir: tmpTierDir });
+    assert.equal(expRes.freemiumCount, 31);
+    assert.equal(expRes.premiumCount, 31);
+    assert.ok(existsSync(join(expRes.freemiumDir, 'README.md')));
+    assert.ok(existsSync(join(expRes.freemiumDir, 'index.json')));
+    assert.ok(existsSync(join(expRes.freemiumDir, '.github', 'ISSUE_TEMPLATE', 'dispute-probe.yml')));
+    assert.ok(existsSync(join(expRes.premiumDir, 'README.md')));
+    assert.ok(existsSync(join(expRes.premiumDir, 'dossiers.json')));
+    assert.ok(existsSync(join(expRes.premiumDir, 'dossiers', 'The-PR-Agent__pr-agent.md')));
+    closeDatabase();
+  } finally {
+    rmSync(tmpTierDir, { recursive: true, force: true });
+  }
+  console.log('  ✓ TEST-32 Validé : Export Freemium/Premium (31 dossiers), étanchéité & contestation outillée conformes.');
   passedTests++;
 
   console.log('\n======================================================');

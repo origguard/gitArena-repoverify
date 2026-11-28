@@ -18,7 +18,8 @@ __pycache__/
 *.pyc
 .arena/
 
-# Journaux et fichiers OS
+# Journaux, builds d'export et fichiers OS
+dist/
 *.log
 .DS_Store
 Thumbs.db

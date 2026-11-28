@@ -47,15 +47,26 @@ export const KNOWN_UPSTREAMS = Object.freeze({
   'codium-ai/pr-agent': { expected_id: 662766482 }
 });
 
+function isPlaceholderToken(t) {
+  if (!t) return true;
+  const s = String(t).trim();
+  return s === '' || s.includes('...') || /^ghp_x+$/i.test(s) || /^<.*>$/.test(s) || s.length < 15;
+}
+
 function loadDotEnvToken() {
-  if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN;
+  if (process.env.GITHUB_TOKEN && !isPlaceholderToken(process.env.GITHUB_TOKEN)) {
+    return process.env.GITHUB_TOKEN.trim();
+  }
   try {
     const envPath = join(process.cwd(), '.env');
     if (!existsSync(envPath)) return '';
     const lines = readFileSync(envPath, 'utf8').split(/\r?\n/);
     for (const line of lines) {
       const m = /^\s*GITHUB_TOKEN\s*=\s*(.+)\s*$/.exec(line);
-      if (m) return m[1].replace(/^["']|["']$/g, '').trim();
+      if (m) {
+        const val = m[1].replace(/^["']|["']$/g, '').trim();
+        return isPlaceholderToken(val) ? '' : val;
+      }
     }
   } catch { /* ignore */ }
   return '';
@@ -640,6 +651,13 @@ export async function resolveStage(db, { limit = 500, delayMs = 120, dryRun = fa
         recordAttrition(db, { dryRun, cohortId, input, fromStage: 'corpus_inputs', toStage: 'resolve', reason: `http_${r.status}`, failures });
         await sleep(delayMs);
         continue;
+      }
+      if (r.status === 401 || r.status === 403) {
+        console.error(`[INDEXER][ANDON] Disjoncteur activé sur HTTP ${r.status} (${input}) : jeton GITHUB_TOKEN invalide ou quota épuisé. Les entrées restantes restent en 'pending'.`);
+        if (cohortId && !dryRun) {
+          db.prepare('DELETE FROM cohort_members WHERE cohort_id = ? AND input = ? AND repo_id IS NULL').run(cohortId, input);
+        }
+        break;
       }
       if (!r.ok) {
         if (!dryRun) markInput.run('error', null, `http_${r.status}`, now, input);
