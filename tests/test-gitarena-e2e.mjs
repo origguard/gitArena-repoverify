@@ -30,7 +30,7 @@ import { executionVerdict } from '../src/engines/recipes.mjs';
 import { evaluateGolden } from './golden-eval.mjs';
 import { extractDeps, extractDepsWithCoverage, computeCensus, evaluateIdentity } from '../scripts/scan-corpus.mjs';
 import { readLockfile, reconcileDenominator, gateCoverageFull, SUPPORTED } from '../final-correction.mjs';
-import { buildFreemiumRecord, buildPremiumRecord, applyCommunitySignal, validateDisputeSubmission } from '../src/engines/tier-exporter.mjs';
+import { buildFreemiumRecord, buildPremiumRecord, applyCommunitySignal, validateDisputeSubmission, buildUsageReceipt, verifyUsageReceipt, formatUsageReceiptMarkdown } from '../src/engines/tier-exporter.mjs';
 import { exportTierRepositories } from '../scripts/export-tiers.mjs';
 import { assessCoverage, gateCompleteness, applyCap, visibleAdvisories, assessRepo, decomposeReasons, checkBand } from '../src/engines/completeness.mjs';
 import { cleanGitUrl, expectedUpstream, identityVerdict, buildIdentityScope } from '../src/engines/identity-anchor.mjs';
@@ -1074,6 +1074,7 @@ async function runE2eHarness() {
     assert.equal(expRes.premiumCount, 31);
     assert.ok(existsSync(join(expRes.freemiumDir, 'README.md')));
     assert.ok(existsSync(join(expRes.freemiumDir, 'index.json')));
+    assert.ok(existsSync(join(expRes.freemiumDir, 'verify-local.mjs')));
     assert.ok(existsSync(join(expRes.freemiumDir, '.github', 'ISSUE_TEMPLATE', 'dispute-probe.yml')));
     assert.ok(existsSync(join(expRes.premiumDir, 'README.md')));
     assert.ok(existsSync(join(expRes.premiumDir, 'dossiers.json')));
@@ -1082,7 +1083,15 @@ async function runE2eHarness() {
   } finally {
     rmSync(tmpTierDir, { recursive: true, force: true });
   }
-  console.log('  ✓ TEST-32 Validé : Export Freemium/Premium (31 dossiers), étanchéité & contestation outillée conformes.');
+  const usageReceipt = buildUsageReceipt('uv.lock', sampleRow.blobs['uv.lock'], { repo: 'demo/target' });
+  assert.equal(usageReceipt.schema, 'REPOVERIFY_PROOF_OF_USE_V1');
+  assert.equal(usageReceipt.gate, 'RECONCILED');
+  assert.equal(usageReceipt.expected, 1);
+  assert.equal(usageReceipt.accepted, 1);
+  assert.equal(verifyUsageReceipt(usageReceipt).authentic, true);
+  assert.equal(verifyUsageReceipt({ ...usageReceipt, accepted: 99 }).authentic, false);
+  assert.ok(formatUsageReceiptMarkdown(usageReceipt).includes(usageReceipt.receiptSha256));
+  console.log('  ✓ TEST-32 Validé : Export Freemium/Premium (31 dossiers), Proof-of-Use, étanchéité & contestation outillée conformes.');
   passedTests++;
 
   console.log('\n======================================================');

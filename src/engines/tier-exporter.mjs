@@ -95,6 +95,118 @@ export function validateDisputeSubmission(dispute = {}) {
 }
 
 /**
+ * Génère un reçu d'usage cryptographique ("Proof-of-Use Receipt") lorsqu'un développeur
+ * exécute le vérificateur public sur un lockfile réel.
+ * L'empreinte SHA-256 lie le fichier testé et les compteurs de réconciliation I10.
+ */
+export function buildUsageReceipt(filename, content, { repo = 'local/workspace' } = {}) {
+  const base = String(filename || '').split(/[/\\]/).pop();
+  const rawText = String(content || '');
+  const lockfileSha256 = createHash('sha256').update(rawText, 'utf8').digest('hex');
+  const reading = readLockfile(base, rawText);
+  const rec = reconcileDenominator(reading);
+  const effectiveCap = rec.cap ?? (rec.gate === 'RECONCILED' ? 'ALLOW' : 'INDETERMINATE');
+
+  const canonicalCore = {
+    schema: 'REPOVERIFY_PROOF_OF_USE_V1',
+    repo: String(repo || 'local/workspace').trim(),
+    lockfile: base,
+    ecosystem: reading.ecosystem || null,
+    lockfileSha256,
+    raw: reading.raw ?? null,
+    locals: reading.locals ?? null,
+    expected: reading.expected ?? null,
+    accepted: reading.accepted ?? 0,
+    delta: rec.delta ?? null,
+    gate: rec.gate,
+    cap: effectiveCap,
+  };
+
+  const receiptSha256 = createHash('sha256')
+    .update(JSON.stringify(canonicalCore), 'utf8')
+    .digest('hex');
+
+  return {
+    ...canonicalCore,
+    receiptSha256,
+  };
+}
+
+/**
+ * Vérifie l'authenticité d'un reçu d'usage ("Proof-of-Use") posté dans un avis public
+ * (GitHub Discussions / Issues). Rejette tout avis dépourvu d'empreinte ou dont les
+ * compteurs ont été trafiqués après exécution (Invariant C-34).
+ */
+export function verifyUsageReceipt(receipt = {}) {
+  if (!receipt || typeof receipt !== 'object') {
+    return { authentic: false, reason: 'missing_receipt_object' };
+  }
+  const lockSha = String(receipt.lockfileSha256 || '').trim();
+  const recSha = String(receipt.receiptSha256 || '').trim();
+  if (!/^[a-f0-9]{64}$/i.test(lockSha) || !/^[a-f0-9]{64}$/i.test(recSha)) {
+    return { authentic: false, reason: 'missing_or_invalid_sha256' };
+  }
+  if (!receipt.lockfile || !receipt.gate || !receipt.cap) {
+    return { authentic: false, reason: 'incomplete_receipt_fields' };
+  }
+
+  const canonicalCore = {
+    schema: 'REPOVERIFY_PROOF_OF_USE_V1',
+    repo: String(receipt.repo || 'local/workspace').trim(),
+    lockfile: String(receipt.lockfile),
+    ecosystem: receipt.ecosystem || null,
+    lockfileSha256: lockSha,
+    raw: receipt.raw ?? null,
+    locals: receipt.locals ?? null,
+    expected: receipt.expected ?? null,
+    accepted: receipt.accepted ?? 0,
+    delta: receipt.delta ?? null,
+    gate: String(receipt.gate),
+    cap: String(receipt.cap),
+  };
+
+  const expectedHash = createHash('sha256')
+    .update(JSON.stringify(canonicalCore), 'utf8')
+    .digest('hex');
+
+  if (expectedHash.toLowerCase() !== recSha.toLowerCase()) {
+    return { authentic: false, reason: 'tampered_receipt_hash_mismatch' };
+  }
+
+  if (typeof canonicalCore.expected === 'number' && canonicalCore.expected - canonicalCore.accepted !== canonicalCore.delta) {
+    return { authentic: false, reason: 'inconsistent_denominator_arithmetic' };
+  }
+
+  return {
+    authentic: true,
+    reviewTier: 'VERIFIED_USAGE_REVIEW',
+    receiptSha256: expectedHash,
+    lockfileSha256: lockSha,
+    gate: canonicalCore.gate,
+  };
+}
+
+/**
+ * Formate le reçu d'usage en bloc Markdown prêt à coller dans GitHub Discussions ou Issues.
+ */
+export function formatUsageReceiptMarkdown(receipt) {
+  return [
+    '### 🛡️ Avis Certifié par Usage (`REPOVERIFY_PROOF_OF_USE_V1`)',
+    '',
+    `- **Dépôt / Projet testé :** \`${receipt.repo}\``,
+    `- **Lockfile analysé :** \`${receipt.lockfile}\` (${receipt.ecosystem || 'inconnu'})`,
+    `- **Réconciliation I10 :** \`brut=${receipt.raw ?? '—'} · locaux=${receipt.locals ?? '—'} · attendu=${receipt.expected ?? '—'} · accepté=${receipt.accepted} · Δ=${receipt.delta ?? '—'}\``,
+    `- **Porte structurelle :** \`${receipt.gate}\` (plafond verdict : \`${receipt.cap}\`)`,
+    `- **SHA-256 Lockfile :** \`${receipt.lockfileSha256}\``,
+    `- **SHA-256 Reçu d'exécution :** \`${receipt.receiptSha256}\``,
+    '',
+    '```json',
+    JSON.stringify(receipt),
+    '```',
+  ].join('\n');
+}
+
+/**
  * Construit un enregistrement public FREEMIUM strictement expurgé des détails Premium.
  * Aucune fuite de `vulns`, `dropped`, `evidenceRefs`, `findings` ou `rawLockfile`.
  */
