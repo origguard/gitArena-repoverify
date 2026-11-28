@@ -63,6 +63,12 @@ const testSemver = await tryImport(
   ['../final-correction.mjs'], m => (m.SEMVER ? v => m.SEMVER.test(v) : null));
 const applyCapFn = await tryImport(
   ['../final-correction.mjs', '../src/engines/completeness.mjs'], m => m.applyCap);
+const buildFreemiumRecord = await tryImport(
+  ['../src/engines/tier-exporter.mjs'], m => m.buildFreemiumRecord);
+const applyCommunitySignal = await tryImport(
+  ['../src/engines/tier-exporter.mjs'], m => m.applyCommunitySignal);
+const validateDisputeSubmission = await tryImport(
+  ['../src/engines/tier-exporter.mjs'], m => m.validateDisputeSubmission);
 
 const db = initDatabase();
 
@@ -449,6 +455,45 @@ const CONTROLS = [
       const probe = f => f('ALLOW', 'INDETERMINATE') === 'INDETERMINATE' && f('ALLOW', null) === 'ALLOW';
       const mutant = base => base;
       return verdict(probe(applyCapFn), probe(mutant));
+    } },
+  { id: 'C-31', inv: 'I11 · étanchéité', defect: 'fuite de détails premium (vulns/dropped/refs) dans freemium',
+    run: () => {
+      if (!buildFreemiumRecord) return 'NON_INSTRUMENTÉ';
+      const sample = {
+        full_name: 'org/repo',
+        repo_id: 42,
+        verdict: 'WARN',
+        coverage_gate: 'PASS',
+        vulns: [{ id: 'GHSA-SECRET', package: 'axios', version: '1.0.0' }],
+        dropped: [{ name: 'idna', version: '3.18' }],
+        evidenceRefs: ['osv:org/repo:1'],
+        rawLockfile: '[[package]]\nname="secret"',
+      };
+      const probe = fn => {
+        const pub = fn(sample);
+        return !('vulns' in pub) && !('dropped' in pub) && !('evidenceRefs' in pub) && !('rawLockfile' in pub)
+          && !JSON.stringify(pub).includes('GHSA-SECRET');
+      };
+      const mutant = x => ({ ...x });
+      return verdict(probe(buildFreemiumRecord), probe(mutant));
+    } },
+  { id: 'C-32', inv: 'I11 · social≠preuve', defect: 'étoiles ou votes du public modifiant le verdict mécanique',
+    run: () => {
+      if (!applyCommunitySignal) return 'NON_INSTRUMENTÉ';
+      const probe = fn =>
+        fn('INDETERMINATE', { stars: 95000, upvotes: 5000, sentiment: 'positive' }).verdict === 'INDETERMINATE' &&
+        fn('DENY', { stars: 120000, upvotes: 9999 }).verdict === 'DENY';
+      const mutant = (v, s) => ({ verdict: s.upvotes > 100 ? 'ALLOW' : v });
+      return verdict(probe(applyCommunitySignal), probe(mutant));
+    } },
+  { id: 'C-33', inv: 'I11 · contestation', defect: 'contestation publique acceptée sans preuve vérifiable',
+    run: () => {
+      if (!validateDisputeSubmission) return 'NON_INSTRUMENTÉ';
+      const probe = fn =>
+        fn({ repo: 'org/repo', claimType: 'missing_lockfile_path', comment: 'trust me we are safe', proof: {} }).accepted === false &&
+        fn({ repo: 'org/repo', claimType: 'missing_lockfile_path', proof: { lockfilePath: 'backend/uv.lock' } }).accepted === true;
+      const mutant = () => ({ accepted: true });
+      return verdict(probe(validateDisputeSubmission), probe(mutant));
     } },
 ];
 
