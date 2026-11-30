@@ -1,10 +1,10 @@
 # Matrice Comparative Multi-Dépôts — RepoVerify / GitArena
 
-- **ID Tournoi** : `fa5af73c-d97b-4bd2-8715-806f224600d4`
+- **ID Tournoi** : `b912cf95-8e55-4090-8bce-6e43fb5a853c`
 - **Profil d'évaluation** : 🧠 Training LLM & RAG — *Priorité : Conformité stricte The Stack v2, volume de fichiers/tokens et qualité structurelle.*
 - **Catégorie / Shortlist** : Mémoire Étendue, Vector DB & RAG
-- **Date** : 2026-11-23T20:02:28.333Z
-- **Sceau SHA-256** : `d96ae574e7607695696bf353065da1a82e61f5b640f6269c2a4cf886050d7965`
+- **Date** : 2026-11-30T21:07:40.339Z
+- **Sceau SHA-256** : `e1183fd6cb25b464b354d7801df6043e700f3f64b0a49e70614fb92216a3e573`
 
 ## 🏆 Champion Recommandé : **run-llama/llama_index** (81.23/100)
 
@@ -13,9 +13,9 @@
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | #1 | **run-llama/llama_index** | **81.23/100** | 89.41/100 | `MIT` | ACTION_REQUIRED | LOW | ✅ Survivant |
 | #2 | **milvus-io/milvus** | **80.01/100** | 86.68/100 | `Apache-2.0` | SKIPPED | LOW | ✅ Survivant |
-| #3 | **infiniflow/ragflow** | **79.85/100** | 86.33/100 | `Apache-2.0` | SUCCESS | LOW | ✅ Survivant |
-| #4 | **mem0ai/mem0** | **79.67/100** | 85.93/100 | `Apache-2.0` | SUCCESS | LOW | ✅ Survivant |
-| #5 | **qdrant/qdrant** | **78.42/100** | 83.16/100 | `Apache-2.0` | ACTION_REQUIRED | LOW | ✅ Survivant |
+| #3 | **infiniflow/ragflow** | **79.85/100** | 86.33/100 | `Apache-2.0` | SKIPPED | LOW | ✅ Survivant |
+| #4 | **mem0ai/mem0** | **79.67/100** | 85.93/100 | `Apache-2.0` | SKIPPED | LOW | ✅ Survivant |
+| #5 | **qdrant/qdrant** | **78.42/100** | 83.16/100 | `Apache-2.0` | SUCCESS | LOW | ✅ Survivant |
 | #6 | **chroma-core/chroma** | **78.19/100** | 82.65/100 | `Apache-2.0` | ACTION_REQUIRED | LOW | ✅ Survivant |
 
 ## 2. Entonnoir d'Élimination (Survival Funnel)

@@ -1,20 +1,20 @@
 # Matrice Comparative Multi-Dépôts — RepoVerify / GitArena
 
-- **ID Tournoi** : `3ec7c6c2-5da7-4df6-a44f-78b934af0322`
+- **ID Tournoi** : `87352579-5b0d-4ac8-b5f8-9de39dee5a08`
 - **Profil d'évaluation** : ⚖️ Équilibré (Standard) — *Pondération équilibrée entre Score Potentiel IA, Rating ELO, Licence et Santé CI.*
 - **Catégorie / Shortlist** : LLM Serving & Inférence Locale
-- **Date** : 2026-11-23T20:02:27.342Z
-- **Sceau SHA-256** : `cb5a2150b8f49b5b3d55ea65c1c8896adb3035e93b1d1a7a6c366c3e1cf0f364`
+- **Date** : 2026-11-30T21:07:39.379Z
+- **Sceau SHA-256** : `e89ccaf033e7acb6f2bcba7b7acd7e6b3d0baa7cff9eac359522f9a2a6408c9c`
 
-## 🏆 Champion Recommandé : **hiyouga/LlamaFactory** (99.78/100)
+## 🏆 Champion Recommandé : **huggingface/transformers** (100/100)
 
 ## 1. Classement Complet & Risques
 | Rang | Dépôt | Score Profil | Score IA | Licence | CI/CD | Bus Factor | Statut |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| #1 | **hiyouga/LlamaFactory** | **99.78/100** | 92.96/100 | `Apache-2.0` | SUCCESS | MODERATE | ✅ Survivant |
-| #2 | **huggingface/transformers** | **99.48/100** | 99/100 | `Apache-2.0` | SKIPPED | LOW | ✅ Survivant |
-| #3 | **ggml-org/llama.cpp** | **95.29/100** | 93.35/100 | `MIT` | ACTION_REQUIRED | LOW | ✅ Survivant |
-| #4 | **ollama/ollama** | **95.19/100** | 93.25/100 | `MIT` | ACTION_REQUIRED | LOW | ✅ Survivant |
+| #1 | **huggingface/transformers** | **100/100** | 99/100 | `Apache-2.0` | SUCCESS | LOW | ✅ Survivant |
+| #2 | **hiyouga/LlamaFactory** | **99.65/100** | 92.75/100 | `Apache-2.0` | SUCCESS | MODERATE | ✅ Survivant |
+| #3 | **ggml-org/llama.cpp** | **95.29/100** | 93.35/100 | `MIT` | IN_PROGRESS | LOW | ✅ Survivant |
+| #4 | **ollama/ollama** | **95.19/100** | 93.25/100 | `MIT` | IN_PROGRESS | LOW | ✅ Survivant |
 | #5 | **vllm-project/vllm** | **92.57/100** | 89.68/100 | `Apache-2.0` | SKIPPED | LOW | ✅ Survivant |
 
 ## 2. Entonnoir d'Élimination (Survival Funnel)
@@ -26,7 +26,7 @@
 - *Tous les candidats ont franchi cette étape.*
 ### Étape 3 : Finale & Podium (⚖️ Équilibré (Standard))
 - *Règle* : Classement pondéré selon le profil métier, OSV.dev, Bus Factor et ELO.
-- *Podium* : #1 **hiyouga/LlamaFactory** (99.78/100) • #2 **huggingface/transformers** (99.48/100) • #3 **ggml-org/llama.cpp** (95.29/100)
+- *Podium* : #1 **huggingface/transformers** (100/100) • #2 **hiyouga/LlamaFactory** (99.65/100) • #3 **ggml-org/llama.cpp** (95.29/100)
 
 ---
 > 🔍 **Généré par [RepoVerify / GitArena](https://github.com/origguard/gitArena-repoverify)** (Apache-2.0, zéro dépendance NPM).

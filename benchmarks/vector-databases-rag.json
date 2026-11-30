@@ -1,5 +1,5 @@
 {
-  "tournamentId": "fa5af73c-d97b-4bd2-8715-806f224600d4",
+  "tournamentId": "b912cf95-8e55-4090-8bce-6e43fb5a853c",
   "profile": "ai_training",
   "profileMeta": {
     "id": "ai_training",
@@ -107,8 +107,8 @@
       "ciPassRate": 0,
       "busFactorRisk": "LOW",
       "contributorsSampled": 10,
-      "topContributorShare": 19.3,
-      "latestReleaseTag": "v3.0.6",
+      "topContributorShare": 19.2,
+      "latestReleaseTag": "v3.0.7",
       "cveCount": 0,
       "cveMaxSeverity": "NONE",
       "cveScanned": false,
@@ -143,11 +143,11 @@
       "aiScore": 86.33,
       "elo": 1702,
       "daysSincePush": 2,
-      "ciStatus": "SUCCESS",
+      "ciStatus": "SKIPPED",
       "ciPassRate": 37.5,
       "busFactorRisk": "LOW",
       "contributorsSampled": 10,
-      "topContributorShare": 25.2,
+      "topContributorShare": 25.1,
       "latestReleaseTag": "v1.0.0",
       "cveCount": 0,
       "cveMaxSeverity": "NONE",
@@ -164,7 +164,7 @@
         "baseAi": 86.3,
         "licenseImpact": 20,
         "freshnessImpact": 15,
-        "ciImpact": 10,
+        "ciImpact": 2,
         "securityImpact": 8,
         "busFactorImpact": 8
       }
@@ -287,8 +287,8 @@
       "ciPassRate": 0,
       "busFactorRisk": "LOW",
       "contributorsSampled": 10,
-      "topContributorShare": 19.3,
-      "latestReleaseTag": "v3.0.6",
+      "topContributorShare": 19.2,
+      "latestReleaseTag": "v3.0.7",
       "cveCount": 0,
       "cveMaxSeverity": "NONE",
       "cveScanned": false,
@@ -323,11 +323,11 @@
       "aiScore": 86.33,
       "elo": 1702,
       "daysSincePush": 2,
-      "ciStatus": "SUCCESS",
+      "ciStatus": "SKIPPED",
       "ciPassRate": 37.5,
       "busFactorRisk": "LOW",
       "contributorsSampled": 10,
-      "topContributorShare": 25.2,
+      "topContributorShare": 25.1,
       "latestReleaseTag": "v1.0.0",
       "cveCount": 0,
       "cveMaxSeverity": "NONE",
@@ -344,7 +344,7 @@
         "baseAi": 86.3,
         "licenseImpact": 20,
         "freshnessImpact": 15,
-        "ciImpact": 10,
+        "ciImpact": 2,
         "securityImpact": 8,
         "busFactorImpact": 8
       }
@@ -363,8 +363,8 @@
       "aiScore": 85.93,
       "elo": 1701,
       "daysSincePush": 2,
-      "ciStatus": "SUCCESS",
-      "ciPassRate": 50,
+      "ciStatus": "SKIPPED",
+      "ciPassRate": 12.5,
       "busFactorRisk": "LOW",
       "contributorsSampled": 10,
       "topContributorShare": 26.9,
@@ -384,7 +384,7 @@
         "baseAi": 85.9,
         "licenseImpact": 20,
         "freshnessImpact": 15,
-        "ciImpact": 10,
+        "ciImpact": 2,
         "securityImpact": 8,
         "busFactorImpact": 8
       }
@@ -403,8 +403,8 @@
       "aiScore": 83.16,
       "elo": 1691,
       "daysSincePush": 2,
-      "ciStatus": "ACTION_REQUIRED",
-      "ciPassRate": 37.5,
+      "ciStatus": "SUCCESS",
+      "ciPassRate": 100,
       "busFactorRisk": "LOW",
       "contributorsSampled": 10,
       "topContributorShare": 25.4,
@@ -424,7 +424,7 @@
         "baseAi": 83.2,
         "licenseImpact": 20,
         "freshnessImpact": 15,
-        "ciImpact": 2,
+        "ciImpact": 10,
         "securityImpact": 8,
         "busFactorImpact": 8
       }
@@ -470,6 +470,6 @@
       }
     }
   ],
-  "seal": "d96ae574e7607695696bf353065da1a82e61f5b640f6269c2a4cf886050d7965",
-  "createdAt": "2026-11-23T20:02:28.333Z"
+  "seal": "e1183fd6cb25b464b354d7801df6043e700f3f64b0a49e70614fb92216a3e573",
+  "createdAt": "2026-11-30T21:07:40.339Z"
 }
