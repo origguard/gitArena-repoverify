@@ -9,7 +9,8 @@
  * 100 % Natif Node.js ESM, zéro dépendance NPM.
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { initDatabase, closeDatabase } from '../src/db/database.mjs';
@@ -17,9 +18,70 @@ import { computeCensus } from './scan-corpus.mjs';
 import { buildFreemiumRecord, buildPremiumRecord } from '../src/engines/tier-exporter.mjs';
 import { OUT_OF_SCOPE, PUBLISHED_CLAIM } from '../final-correction.mjs';
 
+export function resolveSourceDateEpoch({ cwd = process.cwd(), env = process.env } = {}) {
+  if (env.SOURCE_DATE_EPOCH != null && env.SOURCE_DATE_EPOCH !== '') {
+    const n = Number(env.SOURCE_DATE_EPOCH);
+    if (!Number.isInteger(n) || n < 0) throw new Error('invalid_source_date_epoch');
+    return new Date(n * 1000).toISOString();
+  }
+  const iso = execFileSync(
+    'git',
+    ['log', '-1', '--format=%cI', '--', 'src/', 'scripts/'],
+    { cwd, encoding: 'utf8' }
+  ).trim();
+  if (!iso) throw new Error('no_source_anchor');
+  return iso;
+}
+
+export function verifyDistFreshness({
+  db = null,
+  outDir = join(process.cwd(), 'dist'),
+  driftProbe = null,
+  cwd = process.cwd(),
+  env = process.env,
+} = {}) {
+  const ownDb = !db;
+  const activeDb = db || initDatabase();
+  const tmpOut = mkdtempSync(join(tmpdir(), 'repoverify-fresh-'));
+  try {
+    exportTierRepositories(activeDb, { outDir: tmpOut, cwd, env });
+    const filesToCheck = [
+      'freemium-repo/index.json',
+      'freemium-repo/README.md',
+      'freemium-repo/verify-local.mjs',
+      'freemium-repo/.github/ISSUE_TEMPLATE/dispute-probe.yml',
+      'premium-repo/README.md',
+      'premium-repo/dossiers.json',
+    ];
+    const drifted = [];
+    for (const rel of filesToCheck) {
+      const expectedBytes = readFileSync(join(tmpOut, rel));
+      let actualBytes;
+      try {
+        actualBytes = readFileSync(join(outDir, rel));
+      } catch {
+        drifted.push(rel);
+        continue;
+      }
+      if (driftProbe?.file === rel) {
+        actualBytes = Buffer.concat([actualBytes, Buffer.from(String(driftProbe.append || ''), 'utf8')]);
+      }
+      if (!actualBytes.equals(expectedBytes)) {
+        drifted.push(rel);
+      }
+    }
+    return { fresh: drifted.length === 0, drifted };
+  } finally {
+    rmSync(tmpOut, { recursive: true, force: true });
+    if (ownDb) closeDatabase();
+  }
+}
+
 export function exportTierRepositories(db, {
   outDir = join(process.cwd(), 'dist'),
   publicRepoSlug = 'origguard/repoverify-index',
+  cwd = process.cwd(),
+  env = process.env,
 } = {}) {
   const freemiumDir = join(outDir, 'freemium-repo');
   const issueTplDir = join(freemiumDir, '.github', 'ISSUE_TEMPLATE');
@@ -444,16 +506,7 @@ export function exportTierRepositories(db, {
     '',
   ].join('\n');
 
-  let deterministicExport;
-  if (process.env.SOURCE_DATE_EPOCH) {
-    deterministicExport = new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString();
-  } else {
-    try {
-      deterministicExport = execFileSync('git', ['log', '-1', '--format=%cI'], { encoding: 'utf8' }).trim();
-    } catch {
-      deterministicExport = '1970-01-01T00:00:00.000Z';
-    }
-  }
+  const deterministicExport = resolveSourceDateEpoch({ cwd, env });
   writeFileSync(join(freemiumDir, 'README.md'), freemiumReadme, 'utf8');
   writeFileSync(join(freemiumDir, 'index.json'), JSON.stringify({
     generatedAt: deterministicExport,

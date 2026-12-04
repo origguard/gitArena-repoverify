@@ -10,7 +10,10 @@
  *
  *   node tests/invariant-controls.mjs
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { randomUUID, generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import { initDatabase, closeDatabase } from '../src/db/database.mjs';
 
@@ -604,12 +607,8 @@ const CONTROLS = [
       return verdict(ok, !mutant());
     } },
   { id: 'C-42', inv: 'I12 · ancrage', defect: 'ancre temporelle déplacée par un commit dist-only (circularité HEAD)',
-    run: async () => {
+    run: () => {
       if (!resolveSourceDateEpoch) return 'NON_INSTRUMENTÉ';
-      const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
-      const { tmpdir } = await import('node:os');
-      const { join } = await import('node:path');
-      const { execFileSync } = await import('node:child_process');
       const SRC_DATE = '2026-11-27T00:00:00+00:00';
       const DIST_DATE = '2026-12-05T12:00:00+00:00';
       const dir = mkdtempSync(join(tmpdir(), 'c42-anchor-'));
