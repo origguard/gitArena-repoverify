@@ -79,7 +79,7 @@ export function verifyDistFreshness({
 
 export function exportTierRepositories(db, {
   outDir = join(process.cwd(), 'dist'),
-  publicRepoSlug = 'origguard/repoverify-index',
+  publicRepoSlug = 'origguard/repoverify-freemium',
   cwd = process.cwd(),
   env = process.env,
 } = {}) {
