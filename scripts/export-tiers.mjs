@@ -11,6 +11,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { initDatabase, closeDatabase } from '../src/db/database.mjs';
 import { computeCensus } from './scan-corpus.mjs';
 import { buildFreemiumRecord, buildPremiumRecord } from '../src/engines/tier-exporter.mjs';
@@ -443,7 +444,16 @@ export function exportTierRepositories(db, {
     '',
   ].join('\n');
 
-  const deterministicExport = '2026-11-27T00:00:00.000Z';
+  let deterministicExport;
+  if (process.env.SOURCE_DATE_EPOCH) {
+    deterministicExport = new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString();
+  } else {
+    try {
+      deterministicExport = execFileSync('git', ['log', '-1', '--format=%cI'], { encoding: 'utf8' }).trim();
+    } catch {
+      deterministicExport = '1970-01-01T00:00:00.000Z';
+    }
+  }
   writeFileSync(join(freemiumDir, 'README.md'), freemiumReadme, 'utf8');
   writeFileSync(join(freemiumDir, 'index.json'), JSON.stringify({
     generatedAt: deterministicExport,

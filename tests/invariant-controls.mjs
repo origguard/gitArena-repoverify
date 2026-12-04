@@ -509,9 +509,9 @@ const CONTROLS = [
       const tamperedReceipt = { ...validReceipt, expected: 999 };
       const unexecutedComment = { repo: 'org/repo', lockfileSha256: '', receiptSha256: '' };
       const probe = fn =>
-        fn(validReceipt).authentic === true &&
-        fn(tamperedReceipt).authentic === false &&
-        fn(unexecutedComment).authentic === false;
+        fn(validReceipt, { lockfileContent: lockContent }).authentic === true &&
+        fn(tamperedReceipt, { lockfileContent: lockContent }).authentic === false &&
+        fn(unexecutedComment, { lockfileContent: lockContent }).authentic === false;
       const mutant = () => ({ authentic: true });
       return verdict(probe(verifyUsageReceipt), probe(mutant));
     } },

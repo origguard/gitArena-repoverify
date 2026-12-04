@@ -137,7 +137,7 @@ export function buildUsageReceipt(filename, content, { repo = 'local/workspace' 
  * (GitHub Discussions / Issues). Rejette tout avis dépourvu d'empreinte ou dont les
  * compteurs ont été trafiqués après exécution (Invariant C-34).
  */
-export function verifyUsageReceipt(receipt = {}, { lockfileContent = null, expectedRepo = null, publicKeyPem = null } = {}) {
+export function verifyUsageReceipt(receipt = {}, { lockfileContent = null, expectedRepo = null, publicKeyPem = null, trustedPublicKeyPem = null } = {}) {
   if (!receipt || typeof receipt !== 'object') {
     return { authentic: false, reason: 'missing_receipt_object' };
   }
@@ -151,6 +151,20 @@ export function verifyUsageReceipt(receipt = {}, { lockfileContent = null, expec
   }
   if (expectedRepo && String(receipt.repo || '').trim() !== String(expectedRepo).trim()) {
     return { authentic: false, reason: 'cross_repo_replay_rejected' };
+  }
+
+  if (publicKeyPem) {
+    const norm = s => String(s || '').replace(/\r\n/g, '\n').trim();
+    if (!trustedPublicKeyPem || norm(publicKeyPem) !== norm(trustedPublicKeyPem)) {
+      return { authentic: false, reason: 'untrusted_public_key' };
+    }
+  }
+
+  const hasReexec = lockfileContent !== null;
+  const activeKey = trustedPublicKeyPem || null;
+  const hasPinnedSig = Boolean(activeKey && receipt.signatureEd25519);
+  if (!hasReexec && !hasPinnedSig) {
+    return { authentic: false, reason: 'no_trusted_verification_path' };
   }
 
   const canonicalCore = {
@@ -180,7 +194,7 @@ export function verifyUsageReceipt(receipt = {}, { lockfileContent = null, expec
     return { authentic: false, reason: 'inconsistent_denominator_arithmetic' };
   }
 
-  if (lockfileContent !== null) {
+  if (hasReexec) {
     const reproduced = buildUsageReceipt(canonicalCore.lockfile, String(lockfileContent), { repo: canonicalCore.repo });
     if (reproduced.lockfileSha256.toLowerCase() !== lockSha.toLowerCase()) {
       return { authentic: false, reason: 'lockfile_substitution_detected' };
@@ -190,14 +204,11 @@ export function verifyUsageReceipt(receipt = {}, { lockfileContent = null, expec
     }
   }
 
-  if (publicKeyPem) {
-    if (!receipt.signatureEd25519) {
-      return { authentic: false, reason: 'missing_ed25519_signature' };
-    }
+  if (hasPinnedSig) {
     const sigOk = cryptoVerify(
       null,
       Buffer.from(expectedHash, 'utf8'),
-      publicKeyPem,
+      activeKey,
       Buffer.from(String(receipt.signatureEd25519), 'base64')
     );
     if (!sigOk) {
@@ -207,7 +218,7 @@ export function verifyUsageReceipt(receipt = {}, { lockfileContent = null, expec
 
   return {
     authentic: true,
-    reviewTier: lockfileContent !== null || publicKeyPem ? 'VERIFIED_USAGE_REVIEW' : 'SELF_CONSISTENT_ONLY',
+    reviewTier: 'VERIFIED_USAGE_REVIEW',
     receiptSha256: expectedHash,
     lockfileSha256: lockSha,
     gate: canonicalCore.gate,
