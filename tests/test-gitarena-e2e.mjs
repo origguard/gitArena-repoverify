@@ -1088,7 +1088,8 @@ async function runE2eHarness() {
   assert.equal(usageReceipt.gate, 'RECONCILED');
   assert.equal(usageReceipt.expected, 1);
   assert.equal(usageReceipt.accepted, 1);
-  assert.equal(verifyUsageReceipt(usageReceipt).authentic, true);
+  assert.equal(verifyUsageReceipt(usageReceipt, { lockfileContent: sampleRow.blobs['uv.lock'], expectedRepo: 'demo/target' }).authentic, true);
+  assert.equal(verifyUsageReceipt(usageReceipt, { lockfileContent: sampleRow.blobs['uv.lock'], expectedRepo: 'other/repo' }).authentic, false);
   assert.equal(verifyUsageReceipt({ ...usageReceipt, accepted: 99 }).authentic, false);
   assert.ok(formatUsageReceiptMarkdown(usageReceipt).includes(usageReceipt.receiptSha256));
   console.log('  ✓ TEST-32 Validé : Export Freemium/Premium (31 dossiers), Proof-of-Use, étanchéité & contestation outillée conformes.');

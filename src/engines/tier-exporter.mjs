@@ -10,7 +10,7 @@
  *    un artefact vérifiable (chemin de lockfile, URL de registre, ou identifiant OSV).
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, verify as cryptoVerify } from 'node:crypto';
 import { readLockfile, reconcileDenominator, OUT_OF_SCOPE, PUBLISHED_CLAIM } from '../../final-correction.mjs';
 import { buildIdentityScope } from './identity-anchor.mjs';
 
@@ -137,7 +137,7 @@ export function buildUsageReceipt(filename, content, { repo = 'local/workspace' 
  * (GitHub Discussions / Issues). Rejette tout avis dépourvu d'empreinte ou dont les
  * compteurs ont été trafiqués après exécution (Invariant C-34).
  */
-export function verifyUsageReceipt(receipt = {}) {
+export function verifyUsageReceipt(receipt = {}, { lockfileContent = null, expectedRepo = null, publicKeyPem = null } = {}) {
   if (!receipt || typeof receipt !== 'object') {
     return { authentic: false, reason: 'missing_receipt_object' };
   }
@@ -148,6 +148,9 @@ export function verifyUsageReceipt(receipt = {}) {
   }
   if (!receipt.lockfile || !receipt.gate || !receipt.cap) {
     return { authentic: false, reason: 'incomplete_receipt_fields' };
+  }
+  if (expectedRepo && String(receipt.repo || '').trim() !== String(expectedRepo).trim()) {
+    return { authentic: false, reason: 'cross_repo_replay_rejected' };
   }
 
   const canonicalCore = {
@@ -177,9 +180,34 @@ export function verifyUsageReceipt(receipt = {}) {
     return { authentic: false, reason: 'inconsistent_denominator_arithmetic' };
   }
 
+  if (lockfileContent !== null) {
+    const reproduced = buildUsageReceipt(canonicalCore.lockfile, String(lockfileContent), { repo: canonicalCore.repo });
+    if (reproduced.lockfileSha256.toLowerCase() !== lockSha.toLowerCase()) {
+      return { authentic: false, reason: 'lockfile_substitution_detected' };
+    }
+    if (reproduced.receiptSha256.toLowerCase() !== expectedHash.toLowerCase()) {
+      return { authentic: false, reason: 'reexecution_mismatch_forged_receipt' };
+    }
+  }
+
+  if (publicKeyPem) {
+    if (!receipt.signatureEd25519) {
+      return { authentic: false, reason: 'missing_ed25519_signature' };
+    }
+    const sigOk = cryptoVerify(
+      null,
+      Buffer.from(expectedHash, 'utf8'),
+      publicKeyPem,
+      Buffer.from(String(receipt.signatureEd25519), 'base64')
+    );
+    if (!sigOk) {
+      return { authentic: false, reason: 'invalid_ed25519_signature' };
+    }
+  }
+
   return {
     authentic: true,
-    reviewTier: 'VERIFIED_USAGE_REVIEW',
+    reviewTier: lockfileContent !== null || publicKeyPem ? 'VERIFIED_USAGE_REVIEW' : 'SELF_CONSISTENT_ONLY',
     receiptSha256: expectedHash,
     lockfileSha256: lockSha,
     gate: canonicalCore.gate,

@@ -175,6 +175,8 @@ export function exportTierRepositories(db, {
     '',
     '## 3 · Résultats publics par dépôt examiné',
     '',
+    `> **Note de réconciliation (${census.attempted} tentés → ${freemiumRecords.length} lignes) :** Sur ${census.attempted} entrées tentées, **${census.ghosts} fantômes 404** ont été écartés à l'étape \`resolve\` (${census.attempted} − ${census.ghosts} = ${census.resolved} dépôts résolus dans la table ci-dessous).`,
+    '',
     '| Dépôt | `★` GitHub | Porte Couverture | Lockfile | Résolus / Répondus | Ancre Registre | Verdict Mécanique | Contestation & Revue |',
     '|---|---|---|---|---|---|---|---|',
     ...freemiumRecords.map(r =>
@@ -441,9 +443,10 @@ export function exportTierRepositories(db, {
     '',
   ].join('\n');
 
+  const deterministicExport = '2026-11-27T00:00:00.000Z';
   writeFileSync(join(freemiumDir, 'README.md'), freemiumReadme, 'utf8');
   writeFileSync(join(freemiumDir, 'index.json'), JSON.stringify({
-    generatedAt: new Date().toISOString(),
+    generatedAt: deterministicExport,
     tier: 'FREEMIUM_PUBLIC',
     census,
     publishedClaim: PUBLISHED_CLAIM,
@@ -469,7 +472,7 @@ export function exportTierRepositories(db, {
 
   writeFileSync(join(premiumDir, 'README.md'), premiumReadme, 'utf8');
   writeFileSync(join(premiumDir, 'dossiers.json'), JSON.stringify({
-    generatedAt: new Date().toISOString(),
+    generatedAt: deterministicExport,
     tier: 'PREMIUM_DOSSIER',
     census,
     items: premiumRecords,
