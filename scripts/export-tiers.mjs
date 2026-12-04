@@ -48,6 +48,7 @@ export function verifyDistFreshness({
     const filesToCheck = [
       'freemium-repo/index.json',
       'freemium-repo/README.md',
+      'freemium-repo/README.fr.md',
       'freemium-repo/verify-local.mjs',
       'freemium-repo/.github/ISSUE_TEMPLATE/dispute-probe.yml',
       'premium-repo/README.md',
@@ -215,9 +216,58 @@ export function exportTierRepositories(db, {
     writeFileSync(join(dossiersDir, `${slugSafe}.md`), dossierMd, 'utf8');
   }
 
-  // 1. Dépôt Public FREEMIUM
-  const freemiumReadme = [
+  // 1. Dépôt Public FREEMIUM (Bilingue : README.md EN + README.fr.md FR)
+  const langSwitcher = '🌐 **Language / Langue :** [English](README.md) · [Français](README.fr.md)';
+
+  const freemiumReadmeEn = [
+    '# RepoVerify — Public Index & Evidence-Backed Disputes (Freemium)',
+    '',
+    langSwitcher,
+    '',
+    '> Mechanical lockfile reconciliation & proof-of-use receipts. Out of 485 claimed inputs: 33 attempted, 2 confirmed 404 ghosts, 31 resolved by canonical ID, 31 statically scanned on manifests/lockfiles, 25 queried against OSV, 21 pass full transitive coverage with reconciled denominator, 1 satisfies the entire chain (`181/181` external deps, `Δ=0`, 0 advisories, canonical registry anchor). 452 inputs remain unattempted.',
+    '',
+    '## 1 · Honest Census Chain (I1–I10)',
+    '',
+    '```',
+    census.chainSummary,
+    `I7 breakdown: findingsOnly=${census.passBreakdown.blockedFindingsOnly} advisoriesOnly=${census.passBreakdown.blockedAdvisoriesOnly} both=${census.passBreakdown.blockedBoth} verified=${census.passBreakdown.verifiedAsResolved} (exactSum=${census.passBreakdown.exactSum})`,
+    '```',
+    '',
+    '## 2 · Native GitHub Stars (`★`), Reviews & Verdict Separation (I11)',
+    '',
+    '- ⭐ **Native GitHub Stars (`★`)** : Every public repository natively allows starring. Users are free to star this index or any audited repository.',
+    '- 🔍 **Popularity (`★`) vs Evidence (`I1–I10`)** : The **`★` GitHub** column below displays native stars side-by-side with the mechanical verdict. Invariant `C-32` mathematically guarantees that no amount of stars (even `> 100,000 ★`) or votes can alter the mechanical verdict (`ALLOW`, `WARN`, `INDETERMINATE`, `DENY`).',
+    '- 🛡️ **Verified Usage Review (`Proof-of-Use` · `C-34..C-39`)** : Run the standalone zero-dependency, zero-network CLI included in this repository on any lockfile to generate a `SHA-256` receipt (`REPOVERIFY_PROOF_OF_USE_V1`) before posting in Discussions or Issues:',
+    '  ```bash',
+    '  node verify-local.mjs <path/to/lockfile> --repo=<owner/name>',
+    '  ```',
+    '- 💬 **Evaluate / Comment** : via *GitHub Discussions* (link on each row).',
+    '- ⚖️ **Dispute a probe (`NO_LOCKFILE`, `UNANCHORED`)** : via *GitHub Issues* using the structured form requiring a verifiable artifact (`C-33`).',
+    '',
+    '## 3 · Public Results by Examined Repository',
+    '',
+    `> **Reconciliation note (${census.attempted} attempted → ${freemiumRecords.length} rows):** Out of ${census.attempted} attempted inputs, **${census.ghosts} 404 ghosts** were dropped at \`resolve\` (${census.attempted} − ${census.ghosts} = ${census.resolved} resolved repositories listed below).`,
+    '',
+    '| Repository | `★` GitHub | Coverage Gate | Lockfile | Resolved / Answered | Registry Anchor | Mechanical Verdict | Dispute & Review |',
+    '|---|---|---|---|---|---|---|---|',
+    ...freemiumRecords.map(r =>
+      `| \`${r.fullName}\` | ⭐ ${(r.socialAdvisoryOnly.stars || 0).toLocaleString('en-US')} | \`${r.coverageGate}\` | \`${r.lockfileUsed || '—'}\` | ${r.packagesResolved ?? '—'} / ${r.packagesAnswered} | \`${r.identityStatus}\` | **\`${r.verdict}\`** | [💬 Evaluate](${r.communityLinks.discussionEvalUrl}) · [⚖️ Dispute](${r.communityLinks.disputeIssueUrl}) |`
+    ),
+    '',
+    '## 4 · Out of Scope (`OUT_OF_SCOPE`)',
+    '',
+    '- Isolated code execution: no Docker, eBPF, strace, or cold-start.',
+    '- Source code reading: only manifests and lockfiles were parsed.',
+    '- Polyglot repositories: coverage aggregates without per-ecosystem separation when a secondary ecosystem lacks a lockfile.',
+    '- Upstream identity: registry anchor is declarative (`CANONICAL_MATCH` ≠ guaranteed upstream project).',
+    '- RFC 3161 timestamping and public append-only log: absent.',
+    '',
+  ].join('\n');
+
+  const freemiumReadmeFr = [
     '# RepoVerify — Index Public & Contestation Outillée (Freemium)',
+    '',
+    langSwitcher,
     '',
     '> ' + PUBLISHED_CLAIM,
     '',
@@ -511,7 +561,8 @@ export function exportTierRepositories(db, {
   ].join('\n');
 
   const deterministicExport = resolveSourceDateEpoch({ cwd, env });
-  writeFileSync(join(freemiumDir, 'README.md'), freemiumReadme, 'utf8');
+  writeFileSync(join(freemiumDir, 'README.md'), freemiumReadmeEn, 'utf8');
+  writeFileSync(join(freemiumDir, 'README.fr.md'), freemiumReadmeFr, 'utf8');
   writeFileSync(join(freemiumDir, 'index.json'), JSON.stringify({
     generatedAt: deterministicExport,
     tier: 'FREEMIUM_PUBLIC',
