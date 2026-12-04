@@ -85,10 +85,14 @@ export function exportTierRepositories(db, {
 } = {}) {
   const freemiumDir = join(outDir, 'freemium-repo');
   const issueTplDir = join(freemiumDir, '.github', 'ISSUE_TEMPLATE');
+  const workflowsDir = join(freemiumDir, '.github', 'workflows');
+  const fixturesDir = join(freemiumDir, 'fixtures', 'pr-agent');
   const premiumDir = join(outDir, 'premium-repo');
   const dossiersDir = join(premiumDir, 'dossiers');
 
   mkdirSync(issueTplDir, { recursive: true });
+  mkdirSync(workflowsDir, { recursive: true });
+  mkdirSync(fixturesDir, { recursive: true });
   mkdirSync(dossiersDir, { recursive: true });
 
   const census = computeCensus(db);
@@ -517,6 +521,59 @@ export function exportTierRepositories(db, {
   }, null, 2), 'utf8');
   writeFileSync(join(issueTplDir, 'dispute-probe.yml'), disputeTemplateYml, 'utf8');
   writeFileSync(join(freemiumDir, 'verify-local.mjs'), verifyLocalCliSource, 'utf8');
+
+  const publicVerifyYml = [
+    'name: Preuve publique · verify-local',
+    '',
+    'on:',
+    '  push:',
+    '    branches: [main]',
+    '  pull_request:',
+    '  workflow_dispatch:',
+    '  schedule:',
+    "    - cron: '17 6 * * 1'",
+    '',
+    'permissions:',
+    '  contents: read',
+    '',
+    'jobs:',
+    '  proof:',
+    '    name: Le paquet se vérifie lui-même',
+    '    runs-on: ubuntu-latest',
+    '    steps:',
+    '      - uses: actions/checkout@v4',
+    '      - uses: actions/setup-node@v4',
+    '        with: { node-version: 22 }',
+    '      - name: Zéro dépendance — aucun package.json requis',
+    '        run: test ! -f package.json',
+    '      - name: Zéro réseau — gate statique best-effort',
+    '        run: |',
+    "          if grep -nE 'require\\(|node:(http|https|net|dns|tls)|fetch\\(' verify-local.mjs; then",
+    '            echo "::error::verify-local.mjs ne doit contenir aucun accès réseau"',
+    '            exit 1',
+    '          fi',
+    '      - name: Re-exécution sur le vrai uv.lock de The-PR-Agent/pr-agent',
+    '        run: |',
+    '          node verify-local.mjs fixtures/pr-agent/uv.lock --repo=The-PR-Agent/pr-agent > receipt.md',
+    '          grep -q "REPOVERIFY_PROOF_OF_USE_V1" receipt.md',
+    '          grep -q "034323accce7870029eaf59e3350474906332d423554f02e3aaf6d66a2d59bab" receipt.md',
+    '          grep -q "attendu=181" receipt.md',
+    '          grep -q "accepté=181" receipt.md',
+    '      - uses: actions/upload-artifact@v4',
+    '        with: { name: receipt-preuve, path: receipt.md }',
+    '',
+  ].join('\n');
+  writeFileSync(join(workflowsDir, 'public-verify.yml'), publicVerifyYml, 'utf8');
+
+  const prAgentRow = rows.find(x => x.full_name === 'The-PR-Agent/pr-agent');
+  if (prAgentRow?.blobs_json) {
+    try {
+      const prBlobs = JSON.parse(prAgentRow.blobs_json);
+      if (prBlobs['uv.lock']) {
+        writeFileSync(join(fixturesDir, 'uv.lock'), prBlobs['uv.lock'], 'utf8');
+      }
+    } catch { /* ignore */ }
+  }
 
   // 2. Dépôt Privé PREMIUM
   const premiumReadme = [

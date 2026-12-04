@@ -1,29 +1,77 @@
-name: RepoVerify / GitArena CI
+name: CI · porte I11/I12
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main]
+    tags: ['v*']
   pull_request:
-    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  verify:
+  gate:
+    name: Porte unique (controls + E2E + export + fraîcheur)
     runs-on: ubuntu-latest
-
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22]
     steps:
-      - name: Checkout repository
+      - name: Checkout — historique complet REQUIS par C-42
         uses: actions/checkout@v4
-
-      - name: Setup Node.js 24
-        uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          fetch-depth: 0
 
-      - name: Seed SQLite WAL + FTS5 database
-        run: npm run seed
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
 
-      - name: Check frontend JavaScript syntax
-        run: node --check src/public/js/app.js
+      - run: npm ci
 
-      - name: Run full E2E verification harness
+      - name: Contrôles négatifs — 42/42 dont C-41/C-42
+        run: npm run controls
+
+      - name: Harnais E2E — 32/32
         run: npm test
+
+      - name: Export déterministe
+        run: npm run export-tiers
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-node${{ matrix.node }}
+          path: dist/
+
+  publish:
+    name: Publication freemium (tags v* uniquement)
+    needs: gate
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run export-tiers
+
+      - name: Push vers le dépôt public — fast-forward uniquement, JAMAIS de force
+        env:
+          PUBLIC_REPO_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+          PUBLIC_REPO: ${{ vars.PUBLIC_REPO }}
+        run: |
+          git clone "https://x-access-token:${PUBLIC_REPO_TOKEN}@github.com/${PUBLIC_REPO}.git" public
+          rsync -a --delete --exclude '.git' dist/freemium-repo/ public/
+          cd public
+          git config user.name  "repoverify-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -A
+          git commit -m "release: ${GITHUB_REF_NAME} · export déterministe (ancre source-only)" || echo "rien à publier"
+          git push origin main
