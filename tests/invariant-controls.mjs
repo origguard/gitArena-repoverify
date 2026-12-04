@@ -513,6 +513,39 @@ const CONTROLS = [
       const mutant = () => ({ authentic: true });
       return verdict(probe(verifyUsageReceipt), probe(mutant));
     } },
+  { id: 'C-35', inv: 'I11 · re-exécution', defect: 'contrefaçon avec hash recalculé acceptée lors de la re-exécution',
+    run: () => {
+      if (!verifyUsageReceipt || !buildUsageReceipt) return 'NON_INSTRUMENTÉ';
+      const lockContent = 'version = 1\n\n[[package]]\nname = "requests"\nversion = "2.31.0"\nsource = { registry = "https://pypi.org/simple" }\n';
+      const forged = buildUsageReceipt('uv.lock', '[[package]]\nname = "fake"\nversion = "1.0.0"\nsource = { registry = "https://pypi.org/simple" }\n', { repo: 'org/repo' });
+      const forgedWithRealLockHash = buildUsageReceipt('uv.lock', lockContent, { repo: 'org/repo' });
+      const mutant = r => ({ authentic: Boolean(r.receiptSha256) });
+      const probe = fn =>
+        fn(forgedWithRealLockHash, { lockfileContent: lockContent, expectedRepo: 'org/repo' }).authentic === true &&
+        fn(forged, { lockfileContent: lockContent, expectedRepo: 'org/repo' }).authentic === false;
+      return verdict(probe(verifyUsageReceipt), probe(mutant));
+    } },
+  { id: 'C-36', inv: 'I11 · anti-rejeu', defect: 'rejeu cross-repo d\'un reçu valide d\'un autre dépôt',
+    run: () => {
+      if (!verifyUsageReceipt || !buildUsageReceipt) return 'NON_INSTRUMENTÉ';
+      const lockContent = 'version = 1\n\n[[package]]\nname = "requests"\nversion = "2.31.0"\nsource = { registry = "https://pypi.org/simple" }\n';
+      const otherRepoReceipt = buildUsageReceipt('uv.lock', lockContent, { repo: 'other/repo' });
+      const mutant = () => ({ authentic: true });
+      const probe = fn =>
+        fn(otherRepoReceipt, { lockfileContent: lockContent, expectedRepo: 'org/repo' }).authentic === false;
+      return verdict(probe(verifyUsageReceipt), probe(mutant));
+    } },
+  { id: 'C-37', inv: 'I11 · substitution', defect: 'substitution de lockfile acceptée malgré lockfileSha256 différent',
+    run: () => {
+      if (!verifyUsageReceipt || !buildUsageReceipt) return 'NON_INSTRUMENTÉ';
+      const lockA = 'version = 1\n\n[[package]]\nname = "requests"\nversion = "2.31.0"\nsource = { registry = "https://pypi.org/simple" }\n';
+      const lockB = 'version = 1\n\n[[package]]\nname = "httpx"\nversion = "0.27.0"\nsource = { registry = "https://pypi.org/simple" }\n';
+      const receiptA = buildUsageReceipt('uv.lock', lockA, { repo: 'org/repo' });
+      const mutant = () => ({ authentic: true });
+      const probe = fn =>
+        fn(receiptA, { lockfileContent: lockB, expectedRepo: 'org/repo' }).authentic === false;
+      return verdict(probe(verifyUsageReceipt), probe(mutant));
+    } },
 ];
 
 function verdict(cleanPass, mutantPass) {
