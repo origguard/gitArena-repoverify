@@ -11,7 +11,7 @@
  *   node tests/invariant-controls.mjs
  */
 import { readFileSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import { initDatabase, closeDatabase } from '../src/db/database.mjs';
 
 async function tryImport(paths, pick) {
@@ -73,6 +73,8 @@ const verifyUsageReceipt = await tryImport(
   ['../src/engines/tier-exporter.mjs'], m => m.verifyUsageReceipt);
 const buildUsageReceipt = await tryImport(
   ['../src/engines/tier-exporter.mjs'], m => m.buildUsageReceipt);
+const exportTierRepositories = await tryImport(
+  ['../scripts/export-tiers.mjs'], m => m.exportTierRepositories);
 
 const db = initDatabase();
 
@@ -545,6 +547,44 @@ const CONTROLS = [
       const probe = fn =>
         fn(receiptA, { lockfileContent: lockB, expectedRepo: 'org/repo' }).authentic === false;
       return verdict(probe(verifyUsageReceipt), probe(mutant));
+    } },
+  { id: 'C-38', inv: 'I11 · fail-closed', defect: 'reçu accepté par défaut sans re-exécution ni signature épinglée',
+    run: () => {
+      if (!verifyUsageReceipt || !buildUsageReceipt) return 'NON_INSTRUMENTÉ';
+      const lockContent = 'version = 1\n\n[[package]]\nname = "requests"\nversion = "2.31.0"\nsource = { registry = "https://pypi.org/simple" }\n';
+      const receipt = buildUsageReceipt('uv.lock', lockContent, { repo: 'org/repo' });
+      const mutant = () => ({ authentic: true });
+      const probe = fn => {
+        const res = fn(receipt);
+        return res.authentic === false && res.reason === 'no_trusted_verification_path';
+      };
+      return verdict(probe(verifyUsageReceipt), probe(mutant));
+    } },
+  { id: 'C-39', inv: 'I11 · clé épinglée', defect: 'reçu signé avec une clé publique arbitraire non épinglée accepté',
+    run: () => {
+      if (!verifyUsageReceipt || !buildUsageReceipt) return 'NON_INSTRUMENTÉ';
+      const lockContent = 'version = 1\n\n[[package]]\nname = "requests"\nversion = "2.31.0"\nsource = { registry = "https://pypi.org/simple" }\n';
+      const attacker = generateKeyPairSync('ed25519');
+      const attackerPubPem = attacker.publicKey.export({ type: 'spki', format: 'pem' });
+      const receipt = buildUsageReceipt('uv.lock', lockContent, { repo: 'org/repo' });
+      const sig = cryptoSign(null, Buffer.from(receipt.receiptSha256, 'utf8'), attacker.privateKey).toString('base64');
+      const signedByAttacker = { ...receipt, signatureEd25519: sig };
+      const mutant = () => ({ authentic: true });
+      const probe = fn => {
+        const res = fn(signedByAttacker, { publicKeyPem: attackerPubPem });
+        return res.authentic === false && res.reason === 'untrusted_public_key';
+      };
+      return verdict(probe(verifyUsageReceipt), probe(mutant));
+    } },
+  { id: 'C-40', inv: 'I11 · fraîcheur', defect: 'export dist non reproductible ou horodatage magique figé',
+    run: () => {
+      if (!exportTierRepositories) return 'NON_INSTRUMENTÉ';
+      const src = readFileSync(new URL('../scripts/export-tiers.mjs', import.meta.url), 'utf8');
+      const hasMagicDate = src.includes("'2026-11-27T00:00:00.000Z'");
+      const hasSourceDate = src.includes('SOURCE_DATE_EPOCH') || src.includes('git log -1 --format=%cI');
+      const probe = () => !hasMagicDate && hasSourceDate;
+      const mutant = () => true;
+      return verdict(probe(), !mutant());
     } },
 ];
 
