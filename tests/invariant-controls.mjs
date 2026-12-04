@@ -75,6 +75,10 @@ const buildUsageReceipt = await tryImport(
   ['../src/engines/tier-exporter.mjs'], m => m.buildUsageReceipt);
 const exportTierRepositories = await tryImport(
   ['../scripts/export-tiers.mjs'], m => m.exportTierRepositories);
+const verifyDistFreshness = await tryImport(
+  ['../scripts/export-tiers.mjs', '../src/engines/tier-exporter.mjs'], m => m.verifyDistFreshness);
+const resolveSourceDateEpoch = await tryImport(
+  ['../scripts/export-tiers.mjs', '../src/engines/tier-exporter.mjs'], m => m.resolveSourceDateEpoch);
 
 const db = initDatabase();
 
@@ -585,6 +589,53 @@ const CONTROLS = [
       const probe = () => !hasMagicDate && hasSourceDate;
       const mutant = () => true;
       return verdict(probe(), !mutant());
+    } },
+  { id: 'C-41', inv: 'I12 · fraîcheur', defect: 'détecteur verifyDistFreshness absent ou aveugle à une dérive',
+    run: () => {
+      if (!verifyDistFreshness) return 'NON_INSTRUMENTÉ';
+      const sane = verifyDistFreshness({ db });
+      const probe = verifyDistFreshness({
+        db,
+        driftProbe: { file: 'freemium-repo/index.json', append: '\n// drift C-41\n' },
+      });
+      const ok = sane?.fresh === true && probe?.fresh === false &&
+        Array.isArray(probe?.drifted) && probe.drifted.includes('freemium-repo/index.json');
+      const mutant = () => true;
+      return verdict(ok, !mutant());
+    } },
+  { id: 'C-42', inv: 'I12 · ancrage', defect: 'ancre temporelle déplacée par un commit dist-only (circularité HEAD)',
+    run: async () => {
+      if (!resolveSourceDateEpoch) return 'NON_INSTRUMENTÉ';
+      const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+      const { tmpdir } = await import('node:os');
+      const { join } = await import('node:path');
+      const { execFileSync } = await import('node:child_process');
+      const SRC_DATE = '2026-11-27T00:00:00+00:00';
+      const DIST_DATE = '2026-12-05T12:00:00+00:00';
+      const dir = mkdtempSync(join(tmpdir(), 'c42-anchor-'));
+      const git = (args, env = {}) => execFileSync(
+        'git', ['-c', 'user.name=C42', '-c', 'user.email=c42@probe.local', ...args],
+        { cwd: dir, encoding: 'utf8', env: { ...process.env, ...env } }
+      );
+      try {
+        git(['init', '-q']);
+        mkdirSync(join(dir, 'src')); mkdirSync(join(dir, 'dist'));
+        writeFileSync(join(dir, 'src', 'engine.mjs'), 'export const x = 1;\n');
+        git(['add', 'src/engine.mjs']);
+        git(['commit', '-q', '-m', 'src'], { GIT_AUTHOR_DATE: SRC_DATE, GIT_COMMITTER_DATE: SRC_DATE });
+        writeFileSync(join(dir, 'dist', 'index.json'), '{}\n');
+        git(['add', 'dist/index.json']);
+        git(['commit', '-q', '-m', 'dist-only'], { GIT_AUTHOR_DATE: DIST_DATE, GIT_COMMITTER_DATE: DIST_DATE });
+
+        const anchor = resolveSourceDateEpoch({ cwd: dir, env: {} });
+        const stable = typeof anchor === 'string' && anchor.startsWith('2026-11-27T00:00:00');
+        const overridden = resolveSourceDateEpoch({ cwd: dir, env: { SOURCE_DATE_EPOCH: '1795737600' } });
+        const epochOk = overridden === '2026-11-27T00:00:00.000Z';
+        const mutant = () => false;
+        return verdict(stable && epochOk, mutant());
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     } },
 ];
 
